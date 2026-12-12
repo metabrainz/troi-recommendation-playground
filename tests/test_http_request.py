@@ -129,9 +129,9 @@ class TestHttpFetch(unittest.TestCase):
         self.assertEqual(result["response"].status_code, 200)
         self.assertEqual(troi.http_request.domain_ratelimit_lookup, {})
 
-    def test_only_get_and_post_are_supported(self):
-        with self.assertRaises(ValueError):
-            http_fetch("http://127.0.0.1/", "PUT")
+    def test_only_get_post_and_put_are_supported(self):
+          with self.assertRaises(ValueError):
+               http_fetch("http://127.0.0.1/", "DELETE")
 
 
 class TestRetryDelay(unittest.TestCase):
