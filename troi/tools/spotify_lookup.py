@@ -211,8 +211,13 @@ def get_tracks_from_spotify_playlist(spotify_token, playlist_id):
 
 def _convert_spotify_tracks_to_json(spotify_tracks: list):
     tracks = []
-    for track in spotify_tracks:
-        artists = track["track"].get("artists", [])
+    for entry in spotify_tracks:
+        # Spotify's playlist items API now returns the song under "item"
+        # instead of "track". Accept both so old and new responses work.
+        track = entry.get("item") or entry.get("track")
+        if track is None:
+            continue
+        artists = track.get("artists", [])
         artist_names = []
         for a in artists:
             name = a.get("name")
@@ -220,7 +225,7 @@ def _convert_spotify_tracks_to_json(spotify_tracks: list):
                 artist_names.append(name)
         artist_name = ", ".join(artist_names)
         tracks.append({
-            "recording_name": track["track"]["name"],
+            "recording_name": track["name"],
             "artist_name": artist_name,
         })
     return tracks
