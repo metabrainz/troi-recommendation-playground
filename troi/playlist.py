@@ -535,15 +535,14 @@ class PlaylistMakerElement(Element):
             kept = []
             artists = defaultdict(int)
             for r in recordings:
-                keep = True
-                for mbid in [ a.mbid for a in r.artist_credit.artists ]:
-                    if artists[mbid] >= self.max_artist_occurrence:
-                        keep = False
-                        break
-                    artists[mbid] += 1
+                artist_mbids = {a.mbid for a in r.artist_credit.artists}
+                if any(artists[mbid] >= self.max_artist_occurrence for mbid in artist_mbids):
+                    continue
 
-                if keep:
-                    kept.append(r)
+                # Only count the recordings that are kept
+                for mbid in artist_mbids:
+                    artists[mbid] += 1
+                kept.append(r)
 
             recordings = kept[:max_num_recordings]
         else:

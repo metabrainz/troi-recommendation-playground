@@ -3,7 +3,8 @@ import unittest
 import requests_mock
 
 from troi.patch import Patch
-from troi import Recording, Element, Playlist
+from troi import Artist, ArtistCredit, Recording, Element, Playlist
+from troi.playlist import PlaylistMakerElement
 from troi.tools.spotify_lookup import SPOTIFY_IDS_LOOKUP_URL
 
 
@@ -195,3 +196,30 @@ class TestSpotifySubmission(unittest.TestCase):
         ])
 
         self.assertEqual(playlist.playlists[0].additional_metadata["external_urls"]["spotify"], playlist_url)
+
+
+class TestPlaylistMaker(unittest.TestCase):
+
+    def make_playlist(self, recordings, **kwargs):
+        """ Run the artist sets given by recordings through PlaylistMakerElement and return the resulting mbids. """
+
+        element = PlaylistMakerElement(name="playlist", desc="description", **kwargs)
+        element.set_patch_object(DummyPatch({}))
+        playlists = element.read([[
+            Recording(mbid=mbid, artist_credit=ArtistCredit(artists=[Artist(mbid=artist) for artist in artists]))
+            for mbid, artists in recordings
+        ]])
+        return [r.mbid for r in playlists[0].recordings]
+
+    def test_max_artist_occurrence(self):
+        recordings = [("1", "A"), ("2", "A"), ("3", "B"), ("4", "A"), ("5", "B"), ("6", "B")]
+        self.assertEqual(self.make_playlist(recordings, max_artist_occurrence=2), ["1", "2", "3", "5"])
+
+    def test_max_artist_occurrence_ignores_dropped_recordings(self):
+        # B is full after two recordings, so both collaborations are dropped. They must not count towards A.
+        recordings = [("1", "B"), ("2", "B"), ("3", "AB"), ("4", "AB"), ("5", "A"), ("6", "A"), ("7", "A")]
+        self.assertEqual(self.make_playlist(recordings, max_artist_occurrence=2), ["1", "2", "5", "6"])
+
+    def test_max_artist_occurrence_counts_an_artist_once_per_recording(self):
+        recordings = [("1", "A"), ("2", "AA"), ("3", "A")]
+        self.assertEqual(self.make_playlist(recordings, max_artist_occurrence=2), ["1", "2"])
