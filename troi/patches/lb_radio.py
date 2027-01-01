@@ -231,10 +231,8 @@ class LBRadioPatch(troi.patch.Patch):
                     raise RuntimeError(
                         "user name cannot be blank for user entity. (at least not yet -- soon it will be)"
                     )
-                if len(element["opts"]) == 0:
-                    listened = "all"
-                else:
-                    listened = element["opts"][0]
+                # The options may also contain a mode, which was handled above
+                listened = next((opt for opt in element["opts"] if opt in ("listened", "unlistened")), "all")
                 source = LBRadioRecommendationRecordingElement(
                     element["values"][0], mode=mode, listened=listened)
 
